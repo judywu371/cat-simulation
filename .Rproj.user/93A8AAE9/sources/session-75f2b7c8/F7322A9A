@@ -1,0 +1,28 @@
+{
+    "id": "F7322A9A",
+    "path": null,
+    "project_path": null,
+    "type": "object_explorer",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1762871211801.0,
+    "source_on_save": false,
+    "relative_order": 3,
+    "properties": {
+        "id": "16a8376a115e4933894af35f9d5c51ed",
+        "name": "res_catR",
+        "title": "res_catR",
+        "language": "R",
+        "source_window_id": "",
+        "Source": "Source"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1898772766560,
+    "encoding": "",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1762871211801,
+    "read_only": false,
+    "read_only_alternatives": []
+}

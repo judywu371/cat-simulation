@@ -1,0 +1,370 @@
+#' ---
+#' title: "catR"
+#' author: "JW"
+#' ---
+#' 
+# https://rpubs.com/fferrero/1220685
+library(catR)
+library(mirtCAT)
+
+# Generate a bank of 100 items with random parameters in a 3PL model
+set.seed(123)
+item_bank <- genDichoMatrix(100, model = "3PL")
+
+head(item_bank, 5)  # Show only the first 5 rows
+
+
+## Dichotomous models ##
+# Loading the 'tcals' parameters
+data(tcals)
+# Selecting item parameters only
+tcals <- as.matrix(tcals[,1:4])
+# Creation of five strata with equal length (17 items each)
+aStratified(tcals, 5) # "increasing discrimination (a) parameters" ??
+# Creation of four strata with prespecified lengths
+res <- aStratified(tcals, K = c(20, 25, 10, 30))
+table(res) # as expected
+## Polytomous models ##
+# GRM with 100 items
+mat <- genPolyMatrix(100, 4, model = "GRM")
+# Creation of four strata with equal length (25 items each)
+aStratified(mat, 5, model = "GRM")
+
+## Dichotomous models ##
+# Loading the 'tcals' parameters
+data(tcals)
+# Breaking 'tcals'
+breakBank(tcals)
+## Polytomous models ##
+# Creation of the 'cbList' list with arbitrary proportions
+cbList <- list(names =c ("Audio1", "Audio2", "Written1", "Written2",
+                         "Written3"), props = c(0.1, 0.2, 0.2, 0.2, 0.3))
+# NRM with 100 items
+mat <- genPolyMatrix(100, 4, model = "NRM", cbControl = cbList)
+# Breaking 'mat'
+breakBank(mat)
+
+# for stopping rules check randomCAT() and in the simulateRespondents() functions.
+
+# Creation of a 'stop' list with two possible rules
+stop <- list(rule = c("length", "precision"), thr = c(20, 0.3))
+# Example of successful 'length' rule
+checkStopRule(th = 0.35, se = 0.41, N = 20, stop = stop)
+# Example of successful 'precision' rule
+checkStopRule(th = 0.35, se = 0.29, N = 15, stop = stop) # precision == se being less
+# Example of jointly successful 'length' and 'precision' rules
+checkStopRule(th = 0.35, se = 0.29, N = 20, stop = stop)
+# Example without sucessfull rule
+checkStopRule(th = 0.35, se = 0.31, N = 18, stop = stop)
+# Creation of a short bank of available items under 2PL
+it <- genDichoMatrix(items = 5, model = "2PL", seed = 1)
+# Computation of maximum information at ability level 0.35
+maxI <- max(Ii(0.35, it)$Ii)
+# Creation of a 'stop' list with four possible rules and too large threshold for 'minInfo'
+stop <- list(rule = c("length", "precision", "classification", "minInfo"),
+             thr = c(20, 0.3, 1, maxI-0.01), alpha = 0.05)
+# Example with sucessfull 'classification' rule only
+checkStopRule(th = 0.35, se = 0.31, N = 18, it = it, stop = stop)
+# Creation of a 'stop' list with four possible rules and too large threshold for 'minInfo'
+stop <- list(rule = c("length", "precision", "classification", "minInfo"),
+             thr = c(20, 0.3, 1, maxI+0.01), alpha = 0.05)
+# Example with sucessfull 'minInfo' rule only
+checkStopRule(th = 0.35, se = 0.55, N = 18, it = it, stop = stop)
+
+## Dichotomous models ##
+# Loading the 'tcals' parameters
+data(tcals)
+# Selecting item parameters only
+tcals <- as.matrix(tcals[,1:4])
+# Creation of a response pattern (tcals item parameters,
+# true ability level 0)
+set.seed(1)
+x <- genPattern(0, tcals)
+# EAP estimation, standard normal prior distribution
+eapEst(tcals, x)
+# EAP estimation, uniform prior distribution upon range [-2,2]
+eapEst(tcals, x, priorDist = "unif", priorPar = c(-2, 2)) # outputs ability estimate
+
+# EAP estimation, standard normal prior distribution
+th <- eapEst(tcals, x)
+c(th, eapSem(th, tcals, x)) # returns the estimated standard error of the ability estimate
+# EAP estimation, uniform prior distribution upon range [-2,2]
+th <- eapEst(tcals, x, priorDist = "unif", priorPar = c(-2, 2))
+c(th, eapSem(th, tcals, x, priorDist = "unif", priorPar=c(-2, 2)))
+# EAP estimation, Jeffreys' prior distribution
+th <- eapEst(tcals, x, priorDist = "Jeffreys")
+c(th, eapSem(th, tcals, x, priorDist = "Jeffreys"))
+
+# Expected Posterior Variance (EPV) used for selecting the next item ...
+# Loading the 'tcals' parameters
+data(tcals)
+# Selecting item parameters only
+bank <- as.matrix(tcals[,1:4])
+# Selection of two arbitrary items (15 and 20) of the
+# 'tcals' data set
+it.given <- bank[c(15,20),]
+# Creation of a response pattern
+x <- c(0, 1)
+# EPV for item 1, provisional ability level 0
+EPV(bank, 1, x, 0, it.given)
+# With prior standard deviation 2
+EPV(itemBank = bank, item = 1, x, theta = 0, it.given, priorPar = c(0,2))
+
+# Generation of ten items under 1PL model
+it <- genDichoMatrix(10, model = "1PL")
+# Full distribution of ML estimator for ability level zero
+fullDist(0, it, method = "ML")
+# Idem with BM estimator (probabilities don't change, only estimated abilities)
+fullDist(0, it, method = "BM")
+
+# Loading the 'tcals' parameters
+data(tcals)
+# Selecting item parameters only
+bank <- as.matrix(tcals[,1:4])
+# Selection of two arbitrary items (15 and 20) of the
+# 'tcals' data set
+it.given <- bank[c(15, 20),]
+# Creation of a response pattern
+x <- c(0, 1)
+# GDI for item 1
+GDI(bank, 1, x, it.given)
+# GDIP for item 1
+GDI(bank, 1, x, it.given, type = "GDIP")
+# GDIP for item 1, different integration range
+GDI(bank, 1, x, it.given, type = "GDIP", lower = -2, upper = 2, nqp = 20)
+# GDIP for item 1, uniform prior distribution on the range [-2,2]
+GDI(bank, 1, x, it.given, type = "GDIP", priorDist = "unif",
+    priorPar = c(-2, 2))
+# Computation of likelihood function beforehand
+L <- function(th, r, param)
+  prod(Pi(th, param)$Pi^r * (1 - Pi(th,param)$Pi)^(1 - r))
+xx <- seq(from = -4, to = 4, length = 33)
+y <- sapply(xx, L, x, it.given)
+GDI(bank, 1, x, it.given, X = xx, lik = y)
+
+# Loading the 'tcals' parameters
+data(tcals)
+# Selecting item parameters only
+tcals <- as.matrix(tcals[,1:4])
+# Generation of a response pattern for ability level 0
+genPattern(th = 0, tcals)
+# Generation of 10 response patterns for ability levels randomly drawn from N(0,1)
+genPattern(th = rnorm(10), tcals)
+# Generation of a single response for the first item only
+genPattern(th = 0, tcals[1,])
+
+# Loading the 'tcals' parameters
+data(tcals)
+# Selecting item parameters only
+tcals <- as.matrix(tcals[,1:4])
+# Item information functions and derivatives
+# (various th and D values)
+Ii(th = 0, tcals) # Fisher information functions
+Ii(th = 0, tcals, D = 1.702)
+
+# Loading the 'tcals' parameters
+data(tcals)
+# Item bank creation with 'tcals' item parameters
+prov <- breakBank(tcals)
+bank <- prov$itemPar
+cbGroup <- prov$cbGroup
+## MFI criterion
+# Selecting the next item, current ability estimate is 0
+nextItem(bank, theta = 0) # item 63 is selected
+# Selecting the next item, current ability estimate is 0 and item 63 is removed
+nextItem(bank, theta = 0, out = 63) # item 10 is selected
+# Selecting the next item, current ability estimate is 0 and items 63 and 10 are
+# removed
+nextItem(bank, theta = 0, out = c(63, 10)) # item 62 is selected
+# Item exposure control by selecting three items (selected item will be either 10, 62
+# or 63)
+nextItem(bank, theta = 0, randomesque = 3)
+# Fixing the random seed for randomesque selection
+nextItem(bank, theta = 0, randomesque = 3, random.seed = 1)
+## bOpt method
+# Selecting the next item, current ability estimate is 0
+nextItem(bank, theta = 0, criterion = "bOpt") # item 24 is selected
+# Selecting the next item, current ability estimate is 0 and item 24 is removed
+nextItem(bank, theta = 0, out = 24, criterion = "bOpt")
+nextItem(bank, theta = 0, criterion = "bOpt", randomesque = 2)$item # either 24 or 61
+## thOpt method
+# Selecting the next item, current ability estimate is 0
+nextItem(bank, theta = 0, criterion = "thOpt") # item 76 is selected
+# Selecting the next item, current ability estimate is 0 and item 76 is removed
+nextItem(bank, theta = 0, out = 76, criterion = "thOpt") # item 70 is selected
+## MLWI and MPWI methods
+# Selecting the next item, current response pattern is 0 and item 63 was administered
+# first
+nextItem(bank, x = 0, out = 63, criterion = "MLWI")
+nextItem(bank, x = 0, out = 63, criterion = "MPWI")
+# Selecting the next item, current response pattern is (0,1) and item 19 is removed
+nextItem(bank, x = c(0, 1), out = c(63, 19), criterion = "MLWI")
+nextItem(bank, x = c(0, 1), out = c(63, 19), criterion = "MPWI")
+## Not run:
+## MEI method
+# Selecting the next item, current response pattern is 0 and item 63 was administered
+# first
+# Ability estimation by WL method
+th <- thetaEst(rbind(bank[63,]), 0, method = "WL")
+nextItem(bank, x = 0, out = 63, theta = th, criterion = "MEI") # item 49 is selected
+# With Fisher information
+nextItem(bank, x = 0, out = 63, theta = th, criterion = "MEI", infoType = "Fisher")
+# item 10 is selected
+## MEPV method
+# Selecting the next item, current response pattern is 0 and item 63 was administered
+# first
+# Ability estimation by WL method
+nextItem(bank, x = 0, out = 63, theta = th, criterion = "MEPV") # item 19 is selected
+## KL and KLP methods
+# Selecting the next item, current response pattern is 0 and item 63 was administered
+# first
+# Ability estimation by WL method
+nextItem(bank, x = 0, out = 63, theta = th, criterion = "KL") # item 19 is selected
+nextItem(bank, x = 0, out = 63, theta = th, criterion = "KLP") # item 44 is selected
+## GDI and GDIP methods
+# Selecting the next item, current response pattern is 0 and item 63 was administered
+# first
+nextItem(bank, x = 0, out = 63, criterion = "GDI") # item 49 is selected
+nextItem(bank, x = 0, out = 63, criterion = "GDIP") # item 44 is selected
+## Progressive method
+# Selecting the next item, current ability estimate is 0 and item 63 was administered
+# first
+# (default options: "length" rule with "thr = 20")
+nextItem(bank, out = 63, theta = 0, criterion = "progressive")
+nextItem(bank, out = 63, theta = 0, criterion = "progressive")
+# result can be different!
+## Proportional method
+# Selecting the next item, current ability estimate is 0 and item 63 was administered
+# first
+# (default options: "length" rule with "thr = 20")
+nextItem(bank, out = 63, theta = 0, criterion = "proportional")
+nextItem(bank, out = 63, theta = 0, criterion = "proportional")
+# result can be different!
+## Random method
+# Selecting the next item, item 63 was administered first
+nextItem(bank, out = 63, criterion = "random")
+nextItem(bank, out = 63, criterion = "random") # may produce a different result
+## Content balancing
+# Creation of the 'cbList' list with arbitrary proportions
+cbList <- list(names = c("Audio1", "Audio2", "Written1", "Written2", "Written3"),
+               props = c(0.1, 0.2, 0.2, 0.2, 0.3))
+# Selecting the next item, MFI criterion, current ability estimate is 0, items 12, 33,
+# 46 and 63 previously administered
+nextItem(bank, theta = 0, out = c(12, 33, 46, 63), cbControl = cbList,
+         cbGroup = cbGroup) # item 70 is selected
+
+# Loading the 'tcals' parameters
+data(tcals)
+# Selecting item parameters only
+tcals <- as.matrix(tcals[,1:4])
+# Observed information functions
+# (various th, x and D values)
+OIi(th = 0, tcals, x = 0)
+OIi(th = 0, tcals, x = 0, D = 1.702)
+OIi(th = 0, tcals, x = 1)
+OIi(th = 1, tcals, x = 1)
+
+# Loading the 'tcals' parameters
+data(tcals)
+# Matrix of item parameters (with no content balancing)
+bank <- as.matrix(tcals[,1:4])
+# Creation of a starting list: 5 items with evenly spread theta values
+start <- list(theta = -2:2)
+# Creation of 'test' list: weighted likelihood estimation of provisional ability,
+# and MFI criterion for next item selection
+test <- list(method = "WL", itemSelect = "MFI")
+# Creation of 'final' list: EAP estimation of final ability
+final <- list(method = "EAP")
+# Creation of a stopping rule: precision criterion, standard error to be reached 0.3
+stop <- list(rule = "precision", thr = 0.3)
+# CAT test
+res <- randomCAT(0, bank, start = start, test = test, stop = stop, final = final)
+## Not run:
+# Update of the stopping rule: by adding a length criterion, with threshold of 10 items
+stop <- list(rule = c("precision", "length"), thr = c(0.3, 10))
+# CAT test
+res <- randomCAT(0, bank, start = start, test = test, stop = stop, final = final)
+# Modifying 'start', 'test' and 'final' lists to compute exact SEs
+start.exact <- list(theta = c(-1, 1))
+test.exact <- list(method = "WL", itemSelect = "MFI", sem.exact = TRUE)
+final.exact <- list(method = "WL", sem.exact = TRUE)
+res.exact <- randomCAT(0, bank, start = start.exact, test = test.exact,
+                       stop = stop, final = final.exact)
+# Creation of a (purely artificial) response pattern for post-hoc simulation
+resp <- rbinom(nrow(bank), 1, 0.5)
+res.ph <- randomCAT(0, bank, start = start, test = test, stop = stop, final = final,
+                    responses = resp)
+# Creation of a (purely artificial) response pattern for post-hoc simulation
+resp <- rbinom(nrow(bank), 1, 0.5)
+res.ph <- randomCAT(0, bank, start = start, test = test, stop = stop, final = final,
+                    responses = resp)
+# New 'test' and 'final' rules (BM and EAP estimation with Jeffreys' prior,
+# randomesque value 5)
+test2 <- list(method = "BM", priorDist = "Jeffreys", randomesque = 5)
+final2 <- list(method = "EAP", priorDist = "Jeffreys")
+# New stopping rule: classification criterion, with classification threshold 0 and
+# alpha level 0.05
+stop2 <- list(rule = "classification", thr = 0, alpha = 0.05)
+# CAT test with new 'test', 'stop' and 'final' rules
+res2 <- randomCAT(0, bank, start = start, test = test2, stop = stop2, final = final2)
+# New stopping rule: classification criterion, with classification threshold 0.5
+# and alpha level 0.05
+stop3 <- list(rule = "classification", thr = 0.5, alpha = 0.05)
+# CAT test with new 'stop' rule
+res3 <- randomCAT(0, bank, start = start, test = test2, stop = stop3, final=final2)
+# new 'test' and 'stop' rule for next item selection
+test3 <- list(method = "WL", itemSelect = "MLWI")
+stop4 <- list(rule = "length",thr = 10)
+res4 <- randomCAT(0, bank, start = start, test = test3, stop = stop4, final = final2)
+# Creation of the 'cbList' list with arbitrary proportions
+cbList <- list(names = c("Audio1", "Audio2", "Written1", "Written2",
+                         "Written3"), props = c(0.1, 0.2, 0.2, 0.2, 0.3))
+# CAT test with 'start', 'test', 'stop4' and 'final2' lists and content balancing
+# using 'cbList' ('tcals' must be used now for content balancing)
+stop4 <- list(rule = "length",thr = 10)
+res5 <- randomCAT(0, tcals, start = start, test = test, stop = stop4, final = final2,
+                  cbControl = cbList)
+# new 'start' list to force content balancing control at the starting step
+start2 <- list(seed = 1, nrItems = 3, cb.control = TRUE)
+res6 <- randomCAT(0, tcals, start = start2, test = test, stop = stop4, final = final2,
+                  cbControl = cbList)
+# Using progressive item selection rule and requiring all ability estimates and SEs
+test4 <- list(itemSelect = "progressive")
+res6 <- randomCAT(0, tcals, start = start, test = test4, stop = stop4, final = final,
+                  cbControl = cbList, allTheta = TRUE)
+# Saving the output in the external 'out' text file within folder 'Program Files'
+# of hard drive 'C'
+res5 <- randomCAT(0, tcals, start = start, test = test, stop = stop4, final = final2,
+                  cbControl = cbList, save.output = TRUE,
+                  output = c("c:/Program Files/", "out", "txt"))
+# Plotting results
+plot(res)
+plot(res, ci = TRUE)
+plot(res, ci = TRUE, trueTh = FALSE)
+plot(res, ci = TRUE, classThr = 1)
+# Saving last figure into PDF file 'figure' within folder 'C:/Program Files/'
+plot(res, ci = TRUE, classThr = 1, save.plot = TRUE,
+     save.options = c("c:/Program Files/", "figure", "pdf"))
+# With mistake
+plot(res, ci = 0.05)
+plot(res, classThr = TRUE)
+
+# Loading the 'tcals' parameters
+data(tcals)
+bank <- as.matrix(tcals[,1:4])
+# Creation of a starting list with three theta values
+start <- list(theta = -1:1, randomesque = 5)
+# Creation of 'test' list: maximum likelihood estimation and
+# progressive method
+test <- list(method = "ML", itemSelect = "progressive")
+# Creation of a stopping rule: precision criterion, standard
+# error to be reached 0.3
+stop <- list(rule = "precision", thr = 0.3)
+# Creation of 'final' list: ML estimation of final ability
+final <- list(method = "ML")
+# Generation of ten respondents
+set.seed(1)
+thetas <- rnorm(10)
+# Default CAT generations, output not saved
+res <- simulateRespondents(thetas, bank, start = start, test = test, stop = stop,
+                           final = final)
